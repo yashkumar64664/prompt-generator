@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Prompt Generator</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI, sans-serif;
+    background:#020617;
+    color:#e5e7eb;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+.app{
+    width:95%;
+    max-width:800px;
+    background:#020617;
+    border:1px solid #1e293b;
+    border-radius:14px;
+    padding:20px;
+    box-shadow:0 0 25px rgba(0,0,0,.6);
+}
+h1{
+    text-align:center;
+    color:#38bdf8;
+}
+textarea, select{
+    width:100%;
+    background:#020617;
+    color:#fff;
+    border:1px solid #1e293b;
+    border-radius:8px;
+    padding:10px;
+    font-size:15px;
+    margin-top:10px;
+}
+button{
+    width:100%;
+    padding:12px;
+    margin-top:12px;
+    background:#38bdf8;
+    border:none;
+    border-radius:8px;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:hover{background:#0ea5e9;}
+.output{
+    margin-top:15px;
+    padding:12px;
+    background:#020617;
+    border:1px solid #1e293b;
+    border-radius:8px;
+    white-space:pre-wrap;
+}
+.actions{
+    display:flex;
+    gap:10px;
+}
+.copy{background:#22c55e;}
+.clear{background:#ef4444;}
+.history{
+    margin-top:15px;
+    font-size:14px;
+    opacity:.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+<h1>Smart Prompt Generator 🚀</h1>
+
+<select id="type">
+<option value="general">General</option>
+<option value="image">Image Generation</option>
+<option value="code">Code</option>
+<option value="business">Business</option>
+<option value="study">Study</option>
+<option value="video">Video / Reel</option>
+</select>
+
+<textarea id="input" placeholder="Example: mujhe ek gaming room lighting design chahiye"></textarea>
+
+<button onclick="generate()">Generate</button>
+
+<div class="output" id="output">Yaha AI ka output aayega...</div>
+
+<div class="actions">
+<button class="copy" onclick="copyText()">Copy</button>
+<button class="clear" onclick="clearAll()">Clear</button>
+</div>
+
+<div class="history" id="history"></div>
+</div>
+
+<script>
+const API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+
+async function generate(){
+    let text=document.getElementById("input").value.trim();
+    let type=document.getElementById("type").value;
+    if(!text){ alert("Text likho pehle!"); return; }
+
+    let taskMap={
+        general:"Answer clearly and professionally",
+        image:"Create a detailed AI image prompt",
+        code:"Generate clean and optimized code",
+        business:"Provide a business solution",
+        study:"Explain in easy study format",
+        video:"Create a viral reel/video script"
+    };
+
+    let prompt=`You are an expert AI assistant.
+User request: ${text}
+Task: ${taskMap[type]}
+Give structured and clear output.`;
+
+    document.getElementById("output").innerText="Generating...";
+
+    let res=await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key="+API_KEY,
+        {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                contents:[{parts:[{text:prompt}]}]
+            })
+        }
+    );
+
+    let data=await res.json();
+    let aiText=data.candidates?.[0]?.content?.parts?.[0]?.text || "Error generating response";
+    document.getElementById("output").innerText=aiText;
+
+    let history=JSON.parse(localStorage.getItem("history")||"[]");
+    history.unshift(text);
+    localStorage.setItem("history",JSON.stringify(history.slice(0,5)));
+    showHistory();
+}
+
+function copyText(){
+    navigator.clipboard.writeText(document.getElementById("output").innerText);
+    alert("Copied!");
+}
+
+function clearAll(){
+    document.getElementById("input").value="";
+    document.getElementById("output").innerText="";
+}
+
+function showHistory(){
+    let history=JSON.parse(localStorage.getItem("history")||"[]");
+    document.getElementById("history").innerHTML="<b>Recent Inputs:</b><br>"+history.join("<br>");
+}
+showHistory();
+</script>
+
+</body>
+</html>
